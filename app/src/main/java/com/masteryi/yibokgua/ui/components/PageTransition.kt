@@ -11,6 +11,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.masteryi.yibokgua.ui.theme.LocalMotion
+import com.masteryi.yibokgua.ui.theme.YiMotion
 
 /**
  * 頁面切換動畫：左右滑動 + 淡入淡出。
@@ -35,14 +36,14 @@ fun ZenPageTransition(
             val forward = targetState > initialState
             val offset = if (forward) motion.pageSlideFraction else -motion.pageSlideFraction
             val enter = slideInHorizontally(
-                animationSpec = tween(motion.emphasizedMillis, easing = motion.enterEasing)
+                animationSpec = tween(motion.emphasizedMillis, easing = YiMotion.standard)
             ) { width -> (width * offset).toInt() } + fadeIn(
-                animationSpec = tween(motion.standardMillis, easing = motion.enterEasing)
+                animationSpec = tween(motion.standardMillis, easing = YiMotion.standard)
             )
             val exit = slideOutHorizontally(
-                animationSpec = tween(motion.emphasizedMillis, easing = motion.exitEasing)
+                animationSpec = tween(motion.emphasizedMillis, easing = YiMotion.standard)
             ) { width -> (width * -offset).toInt() } + fadeOut(
-                animationSpec = tween(motion.standardMillis, easing = motion.exitEasing)
+                animationSpec = tween(motion.standardMillis, easing = YiMotion.standard)
             )
             enter togetherWith exit using SizeTransform(clip = false)
         },

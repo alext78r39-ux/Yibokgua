@@ -9,8 +9,8 @@
 | 模組 | 說明 |
 |------|------|
 | `:app` | Android 應用介面（Compose UI、ViewModel、畫面、設定、導出） |
-| `:core` | 資料模型（`Hexagram`、`Trigram`、`Yao`、`DivinationResult`、`TiYongAnalysis` 等） |
-| `:engine` | 起卦與解析邏輯（`DivinationEngine`、`TiYongAnalyzer`、筆畫計算） |
+| `:core` | 資料模型（`Hexagram`、`Trigram`、`Yao`、`DivinationResult`、`TiYongAnalysis`、六爻納甲中繼模型等） |
+| `:engine` | 起卦與解析邏輯（`DivinationEngine`、`TiYongAnalyzer`、六爻規則層、結構化組裝、AI prompt/驗證、筆畫計算） |
 | `:data` | 卦象資料庫與儲存（`HexagramRepository` 64 卦、歷史紀錄） |
 
 ## 功能
@@ -37,6 +37,15 @@
 - 卦象查詢頁（六十四卦檢視）。
 - 歷史紀錄：暫存於記憶體（最多 200 筆，結束行程後清空），可查看詳情、導出詳情卡片。
 
+### 規則引擎與 AI 解讀
+
+解讀體系由起卦方法決定：**手動/快速起卦僅依《周易》卦爻辭斷卦**（0-6 動爻取法、四/五動取變卦靜爻、乾坤六動取用九/用六；錯卦/互卦/綜卦僅術語輔助、非斷卦依據），**類象、日期、字占沿用梅花易數體系**。六爻納甲為保留規則層/AI 模式，不與前兩者混用。
+
+- `LLM` 為選用：未設定或未開啟時顯示規則引擎草稿；開啟後呼叫 OpenAI 相容端點，輸出須通過 `OutputValidator`，失敗自動回退草稿。
+- API 金鑰僅存於本機 DataStore，仍屬明文風險；請勿在公開裝置輸入正式金鑰。
+- 6/7/8/9 維持傳統三錢法：6 老陰動、7 少陽靜、8 少陰靜、9 老陽動。
+- 動爻保留完整清單（1〜6），自綜卦明確標記；爻象不做陰陽相反或時序倒置。
+
 ### 詳情卡片導出
 
 `DetailCardExport.kt` 以 Compose 離線渲染 PNG（設計寬 360dp）。因 Compose 需附加至視窗才能建立 composition，實作會先將透明的 `ComposeView` 掛上 Activity 內容根，待首帧完成後以不受高度限制的規格量測、繪製再移除；PNG 透過 `FileProvider` 以系統分享介面送出。
@@ -59,16 +68,7 @@
 
 ### 設定
 
-主題（亮／暗／動態色彩）、字級、色彩預設、邊框寬度、鍵盤縮放；內建使用說明與關於資訊。
-
-### 桌面小工具
-
-以 Glance 實作兩款 4×2 桌面小工具（`widget/`）：
-
-- **每日一卦**：顯示當日卦象（卦符、卦名、上下卦），點擊卦象可開啟詳情；下方提供「起卦」與「換一卦」。「換一卦」僅當日有效，隔日回到每日卦。
-- **九宮六壬**：依當下農曆月／日／時支顯示月、日、時三卦（時卦以主色標示），點擊可開啟完整九宮六壬頁面；每 30 分鐘更新以反映時辰。
-
-小工具狀態存於 DataStore（`yibokgua_widget`），無 XML 版面。
+主題（亮／暗）、字級、邊框寬度、鍵盤縮放；全域採低對比的黑／白單色，內建使用說明與關於資訊。全域統一使用系統字型（不內嵌字型檔），避免罕用中文字與卦象符號缺字。
 
 ## 環境需求
 
@@ -96,7 +96,6 @@
 
 - Kotlin 2.1.0
 - Jetpack Compose（Material 3、BOM 2025.02.00）
-- Glance（桌面小工具）
 - AndroidX Lifecycle / ViewModel / DataStore
 - AGP 8.2.2
 - JUnit 4（單元測試）
@@ -117,7 +116,6 @@ app/src/main/java/com/masteryi/yibokgua/
 │   │   └── reader/              # 書籍閱讀器（書架、閱讀、格式解析）
 │   ├── export/DetailCardExport.kt
 │   └── components/, theme/
-├── widget/                      # Glance 桌面小工具（每日一卦、九宮六壬）
 core/src/main/java/com/masteryi/core/model/iching/
 engine/src/main/java/com/masteryi/engine/iching/
 engine/src/main/java/com/masteryi/engine/ninepalace/

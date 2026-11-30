@@ -1,11 +1,15 @@
 package com.masteryi.yibokgua.viewmodel
 
-import androidx.lifecycle.ViewModel
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.masteryi.core.model.iching.DivinationMode
+import com.masteryi.core.model.iching.ReadingSystem
 import com.masteryi.core.model.iching.EightPalaceBuilder
 import com.masteryi.core.model.iching.EightPalaceGroup
 import com.masteryi.core.model.iching.DivinationResult
 import com.masteryi.core.model.iching.Hexagram
+import com.masteryi.core.model.iching.StructuredDivinationResult
 import com.masteryi.core.model.iching.TiYongAnalysis
 import com.masteryi.core.model.iching.Trigram
 import com.masteryi.core.model.iching.TrigramInfo
@@ -13,8 +17,15 @@ import com.masteryi.core.model.iching.Yao
 import com.masteryi.data.repository.HexagramRepository
 import com.masteryi.data.repository.TrigramInfoRepository
 import com.masteryi.engine.iching.DivinationEngine
+import com.masteryi.engine.iching.OutputValidator
+import com.masteryi.engine.iching.PromptBuilder
+import com.masteryi.engine.iching.StructuredNarrator
+import com.masteryi.engine.iching.StructuredResultAssembler
 import com.masteryi.engine.iching.TiYongAnalyzer
 import com.masteryi.engine.iching.countChineseCharacters
+import com.masteryi.yibokgua.ai.RemoteInterpretationGateway
+import com.masteryi.yibokgua.settings.Settings
+import com.masteryi.yibokgua.settings.SettingsRepository
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,15 +41,27 @@ data class DivinationUiState(
     val result: DivinationResult? = null,
     val tiYongAnalysis: TiYongAnalysis? = null, // 體用生克分析
     val question: String = "",                // 所占之事（首頁輸入）
-    val historyList: List<DivinationResult> = emptyList()
+    val historyList: List<DivinationResult> = emptyList(),
+    val settings: Settings = Settings(),
+    val divinationMode: DivinationMode = DivinationMode.ZHOU_YI,
+    val readingSystem: ReadingSystem = ReadingSystem.MEI_HUA,
+    val structured: StructuredDivinationResult? = null,
+    val interpretation: String = "",
+    val interpretationIssues: List<String> = emptyList(),
+    val isInterpreting: Boolean = false
 )
 
-class DivinationViewModel : ViewModel() {
+class DivinationViewModel(application: Application) : AndroidViewModel(application) {
 
     private val repository = HexagramRepository()
     private val trigramInfoRepository = TrigramInfoRepository()
+    private val settingsRepository = SettingsRepository(application)
     private val engine = DivinationEngine(findHexagramByBinary = repository::getHexagramByBinary)
     private val tiYongAnalyzer = TiYongAnalyzer(findHexagramByBinary = repository::getHexagramByBinary)
+    private val eightPalacesData: List<EightPalaceGroup> by lazy { EightPalaceBuilder.build(repository.getAllHexagrams()) }
+    private val assembler = StructuredResultAssembler(repository::getHexagramByBinary, eightPalacesData)
+    private var currentSettings = Settings()
+    private var interpretationJob: Job? = null
 
     private companion object {
         // 歷史紀錄僅存於記憶體，設定上限避免長時間使用造成記憶體膨脹
@@ -47,6 +70,15 @@ class DivinationViewModel : ViewModel() {
 
     private val _uiState = MutableStateFlow(DivinationUiState())
     val uiState: StateFlow<DivinationUiState> = _uiState.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            settingsRepository.settings.collect { settings ->
+                currentSettings = settings
+                _uiState.update { it.copy(settings = settings, divinationMode = settings.divinationMode) }
+            }
+        }
+    }
 
     private var longPressJob: Job? = null
 
@@ -138,7 +170,12 @@ class DivinationViewModel : ViewModel() {
     }
 
     fun resetShake() {
-        _uiState.update { it.copy(currentYaos = emptyList(), result = null) }
+        _uiState.update {
+            it.copy(
+                currentYaos = emptyList(), result = null, tiYongAnalysis = null,
+                structured = null, interpretation = "", interpretationIssues = emptyList()
+            )
+        }
     }
 
     // 首頁設定所占之事，後續起卦結果會自動帶入歷史紀錄
@@ -149,12 +186,74 @@ class DivinationViewModel : ViewModel() {
     private fun setResult(result: DivinationResult) {
         val question = _uiState.value.question
         val withQuestion = if (question.isBlank()) result else result.copy(question = question)
+        val structured = assembler.assemble(withQuestion, currentSettings.divinationMode, question)
         _uiState.update {
             it.copy(
                 result = withQuestion,
                 tiYongAnalysis = tiYongAnalyzer.analyze(withQuestion),
+                readingSystem = structured.readingSystem,
+                structured = structured,
+                interpretation = "",
+                interpretationIssues = emptyList(),
                 historyList = (listOf(withQuestion) + it.historyList).take(MAX_HISTORY)
             )
+        }
+        requestInterpretation(structured)
+    }
+
+    fun setDivinationMode(mode: DivinationMode) {
+        viewModelScope.launch { settingsRepository.setDivinationMode(mode) }
+        val state = _uiState.value
+        val structured = state.result?.let { assembler.assemble(it, mode, state.question) }
+        _uiState.update { it.copy(divinationMode = mode, readingSystem = structured?.readingSystem ?: it.readingSystem, structured = structured, interpretation = "", interpretationIssues = emptyList()) }
+        structured?.let { requestInterpretation(it) }
+    }
+
+    fun setAiInterpretationEnabled(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setAiInterpretationEnabled(enabled) }
+    }
+
+    fun setAiSettings(endpoint: String, model: String, apiKey: String) {
+        viewModelScope.launch {
+            settingsRepository.setAiEndpoint(endpoint.trim())
+            settingsRepository.setAiModel(model.trim())
+            settingsRepository.setAiApiKey(apiKey.trim())
+        }
+    }
+
+    fun requestInterpretation(requested: StructuredDivinationResult? = null) {
+        val structured = requested ?: _uiState.value.structured ?: return
+        interpretationJob?.cancel()
+        val draft = StructuredNarrator.narrate(structured)
+        if (!currentSettings.aiInterpretationEnabled || !structured.canInterpret) {
+            _uiState.update { it.copy(interpretation = draft, interpretationIssues = emptyList(), isInterpreting = false) }
+            return
+        }
+        interpretationJob = viewModelScope.launch {
+            _uiState.update { it.copy(isInterpreting = true, interpretation = "", interpretationIssues = emptyList()) }
+            val request = PromptBuilder.build(structured)
+            val gateway = RemoteInterpretationGateway(
+                currentSettings.aiEndpoint, currentSettings.aiModel, currentSettings.aiApiKey
+            )
+            val result = runCatching { gateway.interpret(request) }
+                .onFailure { _uiState.update { state -> state.copy(interpretationIssues = listOf("AI 解讀失敗，已回退至規則引擎草稿：${it.message ?: "未知錯誤"}")) } }
+                .getOrNull()
+            if (result != null) {
+                val issues = OutputValidator.validate(result, structured)
+                if (issues.isEmpty()) {
+                    _uiState.update { it.copy(interpretation = result, isInterpreting = false) }
+                } else {
+                    _uiState.update {
+                        it.copy(
+                            interpretation = draft,
+                            interpretationIssues = listOf("AI 輸出未通過驗證，已回退至規則引擎草稿") + issues,
+                            isInterpreting = false
+                        )
+                    }
+                }
+            } else {
+                _uiState.update { it.copy(interpretation = draft, isInterpreting = false) }
+            }
         }
     }
 
@@ -165,7 +264,6 @@ class DivinationViewModel : ViewModel() {
 
     fun getHexagramById(id: Int): Hexagram? = repository.getHexagramById(id)
 
-    private val eightPalacesData: List<EightPalaceGroup> by lazy { EightPalaceBuilder.build(repository.getAllHexagrams()) }
     fun getEightPalaces(): List<EightPalaceGroup> = eightPalacesData
 
     // 八卦資料

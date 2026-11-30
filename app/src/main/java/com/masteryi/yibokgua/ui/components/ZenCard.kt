@@ -72,9 +72,9 @@ fun Modifier.zenPressScale(interactionSource: MutableInteractionSource): Modifie
 }
 
 /**
- * 全域卡片：24dp 圓角、2% 透明度漸層背景、細框線，並內建 0.98 按壓縮放微動效。
+ * 全域卡片：直角框線、2% 透明度漸層背景、細框線，並內建 0.98 按壓縮放微動效。
  *
- * 以 [MaterialTheme.shapes.extraLarge]（24dp）為預設圓角，
+ * 以 [MaterialTheme.shapes.extraLarge] 為預設方框，
  * 傳入 onClick 時自動接上按壓回饋，取代原本到處散落的 Modifier.clickable。
  */
 @Composable

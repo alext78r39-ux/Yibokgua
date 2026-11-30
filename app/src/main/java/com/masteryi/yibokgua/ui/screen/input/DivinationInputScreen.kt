@@ -27,9 +27,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import com.masteryi.core.model.iching.ReadingSystem
 import com.masteryi.core.model.iching.DivinationResult
 import com.masteryi.core.model.iching.Hexagram
 import com.masteryi.core.model.iching.LunarDate
+import com.masteryi.core.model.iching.StructuredDivinationResult
 import com.masteryi.core.model.iching.TiYongAnalysis
 import com.masteryi.core.model.iching.Trigram
 import com.masteryi.core.model.iching.TrigramInfo
@@ -40,6 +42,8 @@ import com.masteryi.yibokgua.ui.components.TrigramPairSection
 import com.masteryi.yibokgua.ui.components.ZenCard
 import com.masteryi.yibokgua.ui.components.zenThinBorder
 import com.masteryi.yibokgua.ui.theme.LocalKeyboardScale
+import com.masteryi.yibokgua.ui.theme.YiShape
+import com.masteryi.yibokgua.ui.theme.YiType
 import com.masteryi.yibokgua.viewmodel.DivinationViewModel
 import com.masteryi.engine.iching.EARTHLY_BRANCH_NAMES
 import com.masteryi.engine.iching.countChineseCharacters
@@ -78,46 +82,114 @@ fun DivinationInputScreen(
     AdaptiveScreen {
         Column(modifier = Modifier.fillMaxSize()) {
             TabRow(
-            selectedTabIndex = selectedTabIndex,
-            divider = { HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outline) }
-        ) {
-            tabs.forEachIndexed { index, title ->
-                Tab(
-                    selected = selectedTabIndex == index,
-                    onClick = { selectedTabIndex = index; viewModel.resetShake() },
-                    text = { Text(title, fontSize = 14.sp) }
-                )
+                selectedTabIndex = selectedTabIndex,
+                divider = { HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outline) }
+            ) {
+                tabs.forEachIndexed { index, title ->
+                    Tab(
+                        selected = selectedTabIndex == index,
+                        onClick = { selectedTabIndex = index; viewModel.resetShake() },
+                        text = { Text(title, style = YiType.caption, textAlign = TextAlign.Center) }
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            ReadingSystemBanner(
+                system = if (selectedTabIndex <= 1) ReadingSystem.ZHOU_YI_TEXT else ReadingSystem.MEI_HUA,
+                modifier = Modifier.padding(horizontal = 16.dp)
+            )
+
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(16.dp)
+            ) {
+                when (selectedTabIndex) {
+                    0 -> ManualShakeView(viewModel = viewModel)
+                    1 -> QuickShakeView(viewModel = viewModel)
+                    2 -> TimeDivinationView(
+                        onCalculateSolar = viewModel::performTimeDivination,
+                        onCalculateLunar = viewModel::performLunarTimeDivination
+                    )
+                    3 -> CategoryDirectionView(onCalculate = viewModel::performCategoryDirectionDivination)
+                    4 -> CharacterDivinationView(onCalculate = viewModel::performCharacterDivination)
+                }
+            }
+
+            if (uiState.result != null || uiState.structured != null) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    uiState.result?.let { result ->
+                        DivinationResultCard(
+                            result = result,
+                            tiYongAnalysis = uiState.tiYongAnalysis,
+                            getTrigramInfo = viewModel::getTrigramInfo,
+                            onNavigateToDetail = onNavigateToDetail,
+                            onReset = viewModel::resetShake,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                    uiState.structured?.let { structured ->
+                        StructuredResultCard(
+                            structured = structured,
+                            interpretation = uiState.interpretation,
+                            interpretationIssues = uiState.interpretationIssues,
+                            isInterpreting = uiState.isInterpreting,
+                            onRetry = { viewModel.requestInterpretation(structured) },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
             }
         }
+    }
+}
 
-        Spacer(modifier = Modifier.height(12.dp))
-
-        Box(
+@Composable
+private fun ReadingSystemBanner(
+    system: ReadingSystem,
+    modifier: Modifier = Modifier
+) {
+    val description = when (system) {
+        ReadingSystem.ZHOU_YI_TEXT -> "依《周易》卦爻辭取斷，錯卦、互卦、綜卦僅供輔助。"
+        ReadingSystem.MEI_HUA -> "沿用梅花易數體用、卦象與動爻取象。"
+        ReadingSystem.LIU_YAO -> "六爻納甲為保留規則，不與此處混用。"
+    }
+    ZenCard(
+        modifier = modifier.fillMaxWidth(),
+        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+        gradient = false
+    ) {
+        Row(
             modifier = Modifier
-                .weight(1f)
-                .padding(16.dp)
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            when (selectedTabIndex) {
-                0 -> ManualShakeView(viewModel = viewModel)
-                1 -> QuickShakeView(viewModel = viewModel)
-                2 -> TimeDivinationView(
-                    onCalculateSolar = viewModel::performTimeDivination,
-                    onCalculateLunar = viewModel::performLunarTimeDivination
+            Surface(
+                shape = YiShape.pill,
+                color = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+            ) {
+                Text(
+                    system.label,
+                    style = YiType.caption,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
                 )
-                3 -> CategoryDirectionView(onCalculate = viewModel::performCategoryDirectionDivination)
-                4 -> CharacterDivinationView(onCalculate = viewModel::performCharacterDivination)
             }
-        }
-
-        // 卦象結果展示區
-        uiState.result?.let { result ->
-                DivinationResultCard(
-                    result = result,
-                    tiYongAnalysis = uiState.tiYongAnalysis,
-                    getTrigramInfo = viewModel::getTrigramInfo,
-                    onNavigateToDetail = onNavigateToDetail,
-                    onReset = viewModel::resetShake
-                )
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text("解讀體系", style = YiType.caption, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(description, style = YiType.body)
             }
         }
     }
@@ -368,6 +440,7 @@ fun YaoDisplayBoard(yaos: List<Yao>, modifier: Modifier = Modifier) {
                         Text(
                             text = yao.symbol,
                             fontSize = 20.sp,
+                            fontFamily = YiType.fontFamily,
                             color = if (yao.isMoving) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
                         )
                         Text(
@@ -821,21 +894,17 @@ fun DivinationResultCard(
     tiYongAnalysis: TiYongAnalysis?,
     getTrigramInfo: (Trigram) -> TrigramInfo,
     onNavigateToDetail: (Int) -> Unit,
-    onReset: () -> Unit
+    onReset: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     var dialogInfo by remember { mutableStateOf<TrigramInfo?>(null) }
+    val moving = result.movingYaoPositions
 
     ZenCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(16.dp),
+        modifier = modifier,
         containerColor = MaterialTheme.colorScheme.surface
     ) {
-        Column(
-            modifier = Modifier
-                .padding(16.dp)
-                .verticalScroll(rememberScrollState())
-        ) {
+        Column(modifier = Modifier.padding(16.dp)) {
             Text(
                 text = "起卦類型：${result.divinationType}",
                 style = MaterialTheme.typography.labelLarge,
@@ -905,14 +974,13 @@ fun DivinationResultCard(
                 }
             }
 
-            result.movingYaoIndex?.let {
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = "動爻：第 $it 爻",
-                    color = MaterialTheme.colorScheme.error,
-                    fontWeight = FontWeight.Bold
-                )
-            }
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = if (moving.isEmpty()) "六爻俱靜" else "動爻：${moving.joinToString("、") { "第${it}爻" }}",
+                color = if (moving.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
+                style = YiType.body,
+                fontWeight = if (moving.isEmpty()) FontWeight.Normal else FontWeight.Bold
+            )
 
             // 上下卦八卦資料區塊（本卦；點擊小卡可看單卦詳情）
             Spacer(modifier = Modifier.height(12.dp))
@@ -980,7 +1048,8 @@ private fun TiYongAnalysisSection(tiYongAnalysis: TiYongAnalysis?) {
             )
             Text(
                 text = "體卦${tiYongAnalysis.bodyTrigram.symbol}${tiYongAnalysis.bodyTrigram.nameZh}為自身，用卦${tiYongAnalysis.appTrigram.symbol}${tiYongAnalysis.appTrigram.nameZh}為所應之事，互卦為事之中間，變卦為事之終。",
-                style = MaterialTheme.typography.bodySmall
+                style = MaterialTheme.typography.bodySmall,
+                fontFamily = YiType.fontFamily
             )
             Spacer(modifier = Modifier.height(6.dp))
             tiYongAnalysis.summary.split("\n").forEach { line ->
@@ -1021,7 +1090,8 @@ private fun ResultHexagramColumn(
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = hexagram.symbol,
-                style = MaterialTheme.typography.headlineLarge
+                style = MaterialTheme.typography.headlineLarge,
+                fontFamily = YiType.fontFamily
             )
             Text(
                 text = hexagram.name,
@@ -1030,7 +1100,8 @@ private fun ResultHexagramColumn(
             )
             Text(
                 text = "${hexagram.upperTrigram.symbol} ${hexagram.lowerTrigram.symbol}",
-                style = MaterialTheme.typography.titleLarge
+                style = MaterialTheme.typography.titleLarge,
+                fontFamily = YiType.fontFamily
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
@@ -1038,6 +1109,152 @@ private fun ResultHexagramColumn(
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.primary
             )
+        }
+    }
+}
+
+@Composable
+private fun StructuredResultCard(
+    structured: StructuredDivinationResult,
+    interpretation: String,
+    interpretationIssues: List<String>,
+    isInterpreting: Boolean,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val moving = structured.result.movingYaoPositions
+    val isZhouYi = structured.readingSystem == ReadingSystem.ZHOU_YI_TEXT
+
+    ZenCard(
+        modifier = modifier,
+        containerColor = MaterialTheme.colorScheme.surface
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "解讀結果",
+                    style = YiType.subtitle,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f)
+                )
+                Surface(
+                    shape = YiShape.pill,
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                ) {
+                    Text(
+                        structured.modeLabel,
+                        style = YiType.caption,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(10.dp))
+            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
+            Spacer(modifier = Modifier.height(10.dp))
+
+            Text("本卦：${structured.result.originalHexagram.name}", style = YiType.body)
+            Text(
+                "變卦：${structured.result.mutatedHexagram?.name ?: "無"}",
+                style = YiType.body
+            )
+            Text(
+                if (moving.isEmpty()) "六爻俱靜" else "動爻：${moving.joinToString("、") { "${it}爻" }}",
+                style = YiType.body,
+                color = if (moving.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error
+            )
+
+            if (!structured.canInterpret) {
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(
+                    "無法斷定：${structured.missingData.joinToString("；")}",
+                    style = YiType.body,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+
+            structured.zhouYi?.let { zy ->
+                Spacer(modifier = Modifier.height(12.dp))
+                Text("周易取斷", style = YiType.subtitle, fontWeight = FontWeight.Bold)
+                Text(zy.basis, style = YiType.body, fontWeight = FontWeight.Bold)
+                Text(zy.reason, style = YiType.caption)
+                zy.citations.forEachIndexed { index, c ->
+                    Spacer(modifier = Modifier.height(8.dp))
+                    ZenCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        gradient = false
+                    ) {
+                        Column(modifier = Modifier.padding(12.dp)) {
+                            Text(
+                                "${index + 1}. ${c.label}",
+                                style = YiType.caption,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text("原文：${c.original}", style = YiType.body)
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text("釋義：${c.plainMeaning}", style = YiType.caption)
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    "錯卦、互卦、綜卦僅供術語解釋與局面輔助描述，非斷卦依據。",
+                    style = YiType.caption,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            if (!isZhouYi) {
+                Spacer(modifier = Modifier.height(10.dp))
+                Text("占問類別：${structured.category.label}", style = YiType.body)
+                if (structured.invalidYaoPositions.isNotEmpty()) {
+                    Text(
+                        "失效爻：${structured.invalidYaoPositions.joinToString("、")}爻",
+                        style = YiType.body,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+                structured.graph?.specialStates?.forEach {
+                    Text("特殊：${it.name}－${it.description}", style = YiType.caption)
+                }
+                structured.graph?.schoolNotes?.forEach {
+                    Text("流派差異：${it.title}－${it.handling}", style = YiType.caption)
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
+            Spacer(modifier = Modifier.height(10.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "解讀草稿",
+                    style = YiType.subtitle,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f)
+                )
+                if (isInterpreting) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(16.dp),
+                        strokeWidth = 2.dp
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+            when {
+                isInterpreting -> Text("AI 解讀中…", style = YiType.body)
+                interpretation.isBlank() -> Text("尚無解讀。", style = YiType.caption)
+                else -> Text(interpretation, style = YiType.body)
+            }
+            interpretationIssues.forEach {
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(it, style = YiType.caption, color = MaterialTheme.colorScheme.error)
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            OutlinedButton(onClick = onRetry) {
+                Text("重新解讀")
+            }
         }
     }
 }

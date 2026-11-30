@@ -29,7 +29,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -37,6 +36,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.masteryi.yibokgua.ui.theme.YiType
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
 import kotlin.math.roundToInt
@@ -562,7 +562,7 @@ private fun ReaderBlockView(block: ReaderBlock, settings: ReaderSettings, modifi
         ) {
             Text(
                 text = block.text,
-                fontFamily = FontFamily.Monospace,
+                fontFamily = YiType.fontFamily,
                 fontSize = (baseSize - 2f).coerceAtLeast(10f).sp,
                 lineHeight = ((baseSize - 2f).coerceAtLeast(10f) * 1.4f).sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -586,7 +586,7 @@ private fun ReaderBlockView(block: ReaderBlock, settings: ReaderSettings, modifi
                 text = inline,
                 fontSize = baseSize.sp,
                 lineHeight = (baseSize * settings.lineHeightMultiplier).sp,
-                fontFamily = FontFamily.Serif,
+                fontFamily = YiType.fontFamily,
                 fontStyle = FontStyle.Italic,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -596,7 +596,7 @@ private fun ReaderBlockView(block: ReaderBlock, settings: ReaderSettings, modifi
             text = inline,
             fontSize = (baseSize + 8f).sp,
             lineHeight = ((baseSize + 8f) * 1.3f).sp,
-            fontFamily = FontFamily.Serif,
+            fontFamily = YiType.fontFamily,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = modifier.fillMaxWidth()
@@ -606,7 +606,7 @@ private fun ReaderBlockView(block: ReaderBlock, settings: ReaderSettings, modifi
             text = inline,
             fontSize = (baseSize + 4f).sp,
             lineHeight = ((baseSize + 4f) * 1.3f).sp,
-            fontFamily = FontFamily.Serif,
+            fontFamily = YiType.fontFamily,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = modifier.fillMaxWidth()
@@ -616,7 +616,7 @@ private fun ReaderBlockView(block: ReaderBlock, settings: ReaderSettings, modifi
             text = inline,
             fontSize = (baseSize + 2f).sp,
             lineHeight = ((baseSize + 2f) * 1.3f).sp,
-            fontFamily = FontFamily.Serif,
+            fontFamily = YiType.fontFamily,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = modifier.fillMaxWidth()
@@ -626,7 +626,7 @@ private fun ReaderBlockView(block: ReaderBlock, settings: ReaderSettings, modifi
             text = inline,
             fontSize = baseSize.sp,
             lineHeight = (baseSize * settings.lineHeightMultiplier).sp,
-            fontFamily = FontFamily.Serif,
+            fontFamily = YiType.fontFamily,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = modifier
                 .fillMaxWidth()
@@ -637,7 +637,7 @@ private fun ReaderBlockView(block: ReaderBlock, settings: ReaderSettings, modifi
             text = inline,
             fontSize = baseSize.sp,
             lineHeight = (baseSize * settings.lineHeightMultiplier).sp,
-            fontFamily = FontFamily.Serif,
+            fontFamily = YiType.fontFamily,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = modifier.fillMaxWidth()
         )

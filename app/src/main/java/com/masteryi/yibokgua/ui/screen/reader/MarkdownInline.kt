@@ -3,10 +3,10 @@ package com.masteryi.yibokgua.ui.screen.reader
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
+import com.masteryi.yibokgua.ui.theme.YiType
 
 /**
  * 行內 Markdown 樣式：支援 **粗體**、*斜體*／_斜體_ 與 `等寬`。
@@ -30,7 +30,7 @@ fun inlineMarkdown(text: String): AnnotatedString = buildAnnotatedString {
             text[i] == '`' -> {
                 val end = text.indexOf('`', i + 1)
                 if (end > i) {
-                    withStyle(SpanStyle(fontFamily = FontFamily.Monospace)) {
+                    withStyle(SpanStyle(fontFamily = YiType.fontFamily)) {
                         append(text.substring(i + 1, end))
                     }
                     i = end + 1

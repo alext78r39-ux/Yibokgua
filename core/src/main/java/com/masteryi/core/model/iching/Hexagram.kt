@@ -104,6 +104,10 @@ data class Hexagram(
     val huHexagram: Hexagram? = null,      // 互卦：取 2~4 爻為下卦、3~5 爻為上卦
     val bianHexagrams: List<Hexagram> = emptyList() // 六爻變卦：逐一變換每爻
 ) {
+    /** 乾坤坎離頤大過中孚小過等自綜卦：六爻倒轉後仍為自身，無獨立綜卦。 */
+    val isSelfReversing: Boolean
+        get() = zongHexagram?.id == id
+
     /**
      * 完整的六爻卦象（Unicode 易經六十四卦符號，一字符即全卦），依文王卦序排列。
      * U+4DC0 ~ U+4DFF 依序對應第 1 ~ 64 卦。
@@ -151,4 +155,12 @@ data class DivinationResult(
     val question: String = "",     // 所占之事（首頁輸入，載入歷史紀錄）
     val divinationText: String = "", // 字占輸入之文字（1-10 個中文字）
     val timestamp: Long = System.currentTimeMillis()
-)
+) {
+    /** 完整動爻清單（1~6），由下往上；不再只保留第一個動爻。 */
+    val movingYaoPositions: List<Int>
+        get() = yaos.mapIndexedNotNull { index, yao -> if (yao.isMoving) index + 1 else null }
+
+    /** 自綜卦須明確標記，不可當成另一個獨立卦象。 */
+    val isSelfReversingZong: Boolean
+        get() = originalHexagram.isSelfReversing
+}

@@ -2,7 +2,6 @@ package com.masteryi.yibokgua.ui.screen.home
 
 import android.content.pm.PackageManager
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -17,29 +16,36 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import com.masteryi.yibokgua.settings.ColorPreset
+
 import com.masteryi.yibokgua.settings.SettingsViewModel
+import com.masteryi.yibokgua.viewmodel.DivinationViewModel
 import com.masteryi.yibokgua.settings.ThemeMode
 import com.masteryi.yibokgua.ui.components.AdaptiveScreen
 import com.masteryi.yibokgua.ui.components.ZenCard
 import com.masteryi.yibokgua.ui.components.zenThinBorder
 import com.masteryi.yibokgua.ui.screen.reader.ReaderSettings
 import com.masteryi.yibokgua.ui.screen.reader.ReaderViewModel
+import com.masteryi.yibokgua.ui.theme.YiType
 import kotlin.math.roundToInt
 
 @Composable
 fun SettingsScreen(
     settingsViewModel: SettingsViewModel,
-    readerViewModel: ReaderViewModel
+    readerViewModel: ReaderViewModel,
+    divinationViewModel: DivinationViewModel
 ) {
     val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
     val readerSettings by readerViewModel.settings.collectAsStateWithLifecycle()
+    val divinationState by divinationViewModel.uiState.collectAsStateWithLifecycle()
+    var aiEndpoint by rememberSaveable(settings.aiEndpoint) { mutableStateOf(settings.aiEndpoint) }
+    var aiModel by rememberSaveable(settings.aiModel) { mutableStateOf(settings.aiModel) }
+    var aiApiKey by rememberSaveable(settings.aiApiKey) { mutableStateOf(settings.aiApiKey) }
     var showUsage by rememberSaveable { mutableStateOf(false) }
     var showAbout by rememberSaveable { mutableStateOf(false) }
     var showLegal by rememberSaveable { mutableStateOf(false) }
@@ -71,31 +77,6 @@ fun SettingsScreen(
                             selected = settings.themeMode == mode,
                             onClick = { settingsViewModel.setThemeMode(mode) },
                             modifier = Modifier.weight(1f)
-                        )
-                    }
-                }
-                HorizontalDivider(Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
-
-                SwitchRow(
-                    title = "動態取色",
-                    subtitle = "使用 Android 12+ 系統色彩",
-                    checked = settings.dynamicColor,
-                    onCheckedChange = settingsViewModel::setDynamicColor
-                )
-                HorizontalDivider(Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
-
-                // 配色方案
-                SettingSectionTitle("配色方案", "選擇應用主色調")
-                Spacer(Modifier.height(4.dp))
-                Row(
-                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    ColorPreset.entries.forEach { preset ->
-                        FilterChip(
-                            selected = settings.colorPreset == preset,
-                            onClick = { settingsViewModel.setColorPreset(preset) },
-                            label = { Text(preset.label, style = MaterialTheme.typography.labelSmall) }
                         )
                     }
                 }
@@ -135,6 +116,91 @@ fun SettingsScreen(
                     valueLabel = { "${(it * 100).roundToInt()}%" },
                     onValueChange = settingsViewModel::setKeyboardScale
                 )
+            }
+        }
+
+        SectionLabel("起卦與解讀")
+        SettingCard {
+            Column(Modifier.padding(vertical = 6.dp)) {
+                SettingSectionTitle("解讀體系", "依起卦方法自動決定")
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("手動、快速", style = YiType.body, modifier = Modifier.weight(1f))
+                    Text(
+                        "《周易》卦爻辭",
+                        style = YiType.body,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                HorizontalDivider(Modifier.padding(vertical = 4.dp), color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("日期、類象、字占", style = YiType.body, modifier = Modifier.weight(1f))
+                    Text(
+                        "梅花易數",
+                        style = YiType.body,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "六爻納甲為保留規則層，不與卦爻辭或梅花易數混用；介面已移除跨占法切換。",
+                    style = YiType.caption
+                )
+                HorizontalDivider(Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text("啟用 AI 解讀", style = YiType.body)
+                        Text("AI 只能潤飾規則草稿，不得重算或補值；輸出仍會驗證。", style = YiType.caption)
+                    }
+                    Switch(
+                        checked = settings.aiInterpretationEnabled,
+                        onCheckedChange = divinationViewModel::setAiInterpretationEnabled
+                    )
+                }
+                HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
+                OutlinedTextField(
+                    value = aiEndpoint,
+                    onValueChange = { aiEndpoint = it },
+                    label = { Text("AI 解讀端點") },
+                    placeholder = { Text("https://.../v1/chat/completions") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = aiModel,
+                    onValueChange = { aiModel = it },
+                    label = { Text("模型名稱") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+                )
+                OutlinedTextField(
+                    value = aiApiKey,
+                    onValueChange = { aiApiKey = it },
+                    label = { Text("API 金鑰（選填，僅存本機）") },
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+                )
+                TextButton(onClick = { divinationViewModel.setAiSettings(aiEndpoint, aiModel, aiApiKey) }) {
+                    Text("儲存 AI 設定")
+                }
+                if (divinationState.interpretationIssues.isNotEmpty()) {
+                    Text(
+                        divinationState.interpretationIssues.joinToString("；"),
+                        style = YiType.caption,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
             }
         }
 
@@ -214,7 +280,7 @@ fun SettingsScreen(
         Spacer(Modifier.height(8.dp))
         Text(
             "天行健，君子以自強不息",
-            fontFamily = FontFamily.Serif,
+            fontFamily = YiType.fontFamily,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -541,7 +607,7 @@ private val USAGE_TEXT = """
 閱讀時點擊畫面中央可顯示或隱藏工具列，並可即時調整字級與行距；PDF 以逐頁方式顯示。長按書卡右上角可刪除書本。
 
 【設定】
-可切換主題模式（跟隨系統／淺色／深色）、動態取色，並可調整閱讀字級、行距與段落間距，亦可重置所有設定。
+可切換主題模式（跟隨系統／淺色／深色），介面一律採低對比的黑／白配色，並可調整閱讀字級、行距與段落間距，亦可重置所有設定。
 
 【貼士】
 心誠則靈，一事一卦。同一件事短期內不宜重複占問。

@@ -3,7 +3,9 @@ package com.masteryi.yibokgua
 import com.masteryi.core.model.iching.TiYongRelation
 import com.masteryi.core.model.iching.Trigram
 import com.masteryi.data.repository.HexagramRepository
+import com.masteryi.yibokgua.ui.screen.query.HexagramDetailFormatter
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -122,5 +124,56 @@ class HexagramDataTest {
             val hexagram = repository.getHexagramById(id)!!
             assertEquals("第${id}卦 六爻卦象符號錯誤", symbol, hexagram.symbol)
         }
+    }
+
+    @Test
+    fun testDetailFormatterMatchesRequestedQianFormat() {
+        val qian = repository.getHexagramById(1)!!
+        assertEquals("第 1 卦 乾為天", HexagramDetailFormatter.nameLine(qian))
+        assertEquals("上☰乾1", HexagramDetailFormatter.upperTrigramLine(qian))
+        assertEquals("下☰乾1", HexagramDetailFormatter.lowerTrigramLine(qian))
+        assertEquals("上☰乾 下☰乾 （1，1）體用比和", HexagramDetailFormatter.metaLine(qian))
+        assertEquals("元、亨、利、貞。", HexagramDetailFormatter.judgement(qian.judgement))
+        assertEquals("九五：飛龍在天，利見大人。", HexagramDetailFormatter.lineTexts(qian.lineTexts)[4])
+        assertEquals("天行健，君子以自強不息。", HexagramDetailFormatter.imageText(qian.imageText))
+        assertTrue(HexagramDetailFormatter.tuanZhuan(qian.tuanZhuan).startsWith("大哉乾元"))
+        assertFalse(HexagramDetailFormatter.tuanZhuan(qian.tuanZhuan).contains("《彖》"))
+        assertEquals("初九：潛龍勿用，陽在下也。", HexagramDetailFormatter.yaoXiangZhuan(qian.yaoXiangZhuan)[0])
+        assertEquals("潛龍勿用，陽在下也。", HexagramDetailFormatter.xiaoXiangBodies(qian.yaoXiangZhuan)[0])
+        assertEquals(2, HexagramDetailFormatter.commentaryParagraphs(qian).size)
+        assertTrue(HexagramDetailFormatter.commentaryParagraphs(qian)[0].startsWith("王弼："))
+        assertTrue(HexagramDetailFormatter.commentaryParagraphs(qian)[1].startsWith("朱熹《本義》："))
+        assertEquals(
+            listOf("錯卦", "綜卦", "互卦"),
+            HexagramDetailFormatter.relatedHexagrams(qian).map { it.first }
+        )
+        assertEquals("坤為地", HexagramDetailFormatter.relatedHexagrams(qian)[0].second.name)
+        assertEquals(
+            listOf("初爻變", "二爻變", "三爻變", "四爻變", "五爻變", "上爻變"),
+            HexagramDetailFormatter.bianLines(qian.bianHexagrams).map { it.first }
+        )
+        assertEquals("天風姤", HexagramDetailFormatter.bianLines(qian.bianHexagrams)[0].second.name)
+    }
+
+    @Test
+    fun testDetailFormatterNormalizesAll64Entries() {
+        val yaoLine = Regex("^(初[九六]|九[二三四五]|六[二三四五]|上[九六]|用[九六])：")
+        repository.getAllHexagrams().forEach { hexagram ->
+            assertFalse(
+                "第${hexagram.id}卦 卦辭仍含冒號前綴",
+                HexagramDetailFormatter.judgement(hexagram.judgement).contains("：")
+            )
+            assertFalse("第${hexagram.id}卦 大象仍含原文標題", HexagramDetailFormatter.imageText(hexagram.imageText).contains("《大象》"))
+            assertFalse("第${hexagram.id}卦 彖仍含原文標題", HexagramDetailFormatter.tuanZhuan(hexagram.tuanZhuan).contains("《彖》"))
+            HexagramDetailFormatter.lineTexts(hexagram.lineTexts).forEach { line ->
+                assertTrue("第${hexagram.id}卦 爻辭格式錯誤：$line", yaoLine.containsMatchIn(line))
+            }
+            HexagramDetailFormatter.yaoXiangZhuan(hexagram.yaoXiangZhuan).forEach { line ->
+                assertFalse("第${hexagram.id}卦 小象仍含原文標題：$line", line.contains("《小象》"))
+            }
+            assertTrue("第${hexagram.id}卦 注解不可為空", HexagramDetailFormatter.commentaryParagraphs(hexagram).isNotEmpty())
+        }
+        val ge = repository.getHexagramById(51)!!
+        assertEquals(listOf(ge.interpretation), HexagramDetailFormatter.commentaryParagraphs(ge))
     }
 }

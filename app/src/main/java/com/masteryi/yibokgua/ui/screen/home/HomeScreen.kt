@@ -2,13 +2,17 @@ package com.masteryi.yibokgua.ui.screen.home
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -28,7 +32,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -46,12 +50,13 @@ import com.masteryi.yibokgua.ui.components.TrigramInfoDialog
 import com.masteryi.yibokgua.ui.theme.YiColors
 import com.masteryi.yibokgua.ui.theme.YiMotion
 import com.masteryi.yibokgua.ui.theme.YiShape
-import com.masteryi.yibokgua.ui.theme.YiStroke
 import com.masteryi.yibokgua.ui.theme.YiType
 import com.masteryi.yibokgua.viewmodel.DivinationViewModel
 import java.time.LocalDate
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.math.cos
+import kotlin.math.sin
 
 /** 首頁自適應參數：依可用高度與字級決定尺寸。 */
 private data class HomeSpace(
@@ -66,9 +71,6 @@ private data class HomeSpace(
 /** 首頁起卦動畫的即時數值。 */
 private data class HomeAnimation(
     val taijiScale: Float,
-    val ringRotation: Float,
-    val ripple1: Float,
-    val ripple2: Float,
     val blooming: Boolean,
     val interactive: Boolean
 )
@@ -114,9 +116,6 @@ fun HomeScreen(
     val scope = rememberCoroutineScope()
 
     val taijiScale = remember { Animatable(1f) }
-    val ringRotation = remember { Animatable(0f) }
-    val ripple1 = remember { Animatable(0f) }
-    val ripple2 = remember { Animatable(0f) }
     val shake = remember { Animatable(0f) }
 
     LaunchedEffect(uiState.question) {
@@ -124,9 +123,9 @@ fun HomeScreen(
     }
 
     val onTaijiClick: () -> Unit = {
-        if (!isAnimating && questionInput.isBlank()) {
-            focusRequester.requestFocus()
-            keyboardController?.show()
+        if (!isAnimating) {
+            if (questionInput.isNotBlank()) viewModel.setQuestion(questionInput.trim())
+            onStartManualDivination()
         }
     }
 
@@ -164,20 +163,13 @@ fun HomeScreen(
                 scope.launch {
                     try {
                         taijiScale.snapTo(1f)
-                        ringRotation.snapTo(0f)
-                        ripple1.snapTo(0f)
-                        ripple2.snapTo(0f)
                         bloomTarget = false
 
-                        launch { ripple1.animateTo(1f, tween(300, easing = YiMotion.emphasized)) }
                         taijiScale.animateTo(0.94f, tween(150, easing = YiMotion.emphasized))
-
-                        launch { ringRotation.animateTo(15f, tween(300, easing = YiMotion.emphasized)) }
                         delay(150)
                         bloomTarget = true
 
                         delay(300)
-                        launch { ripple2.animateTo(1f, tween(150, easing = YiMotion.emphasized)) }
                         taijiScale.animateTo(1f, tween(150, easing = YiMotion.emphasized))
 
                         delay(150)
@@ -186,10 +178,7 @@ fun HomeScreen(
                     } finally {
                         isAnimating = false
                         bloomTarget = false
-                        ringRotation.snapTo(0f)
                         taijiScale.snapTo(1f)
-                        ripple1.snapTo(0f)
-                        ripple2.snapTo(0f)
                     }
                 }
             }
@@ -198,9 +187,6 @@ fun HomeScreen(
 
     val animation = HomeAnimation(
         taijiScale = taijiScale.value,
-        ringRotation = ringRotation.value,
-        ripple1 = ripple1.value,
-        ripple2 = ripple2.value,
         blooming = bloomTarget,
         interactive = !isAnimating
     )
@@ -334,32 +320,6 @@ private fun HomeHeader(lunarLabel: String, space: HomeSpace) {
             )
         }
         Spacer(Modifier.height(if (space.compact) 6.dp else 10.dp))
-        HeaderDivider()
-    }
-}
-
-@Composable
-private fun HeaderDivider(modifier: Modifier = Modifier) {
-    val hairlineColor = YiColors.hairline
-    val cinnabarColor = YiColors.cinnabar
-    Canvas(
-        modifier = modifier
-            .fillMaxWidth(0.6f)
-            .height(4.dp)
-    ) {
-        val dotRadius = 2.dp.toPx()
-        val y = size.height / 2f
-        drawLine(
-            color = hairlineColor,
-            start = Offset(dotRadius, y),
-            end = Offset(size.width, y),
-            strokeWidth = YiStroke.hairlineWidth.toPx()
-        )
-        drawCircle(
-            color = cinnabarColor,
-            radius = dotRadius,
-            center = Offset(dotRadius, y)
-        )
     }
 }
 
@@ -400,8 +360,8 @@ private fun QuestionInputBar(
                         focusedTextColor = YiColors.ink,
                         unfocusedTextColor = YiColors.ink,
                         cursorColor = YiColors.ink,
-                        focusedBorderColor = YiColors.ink,
-                        unfocusedBorderColor = YiColors.hairline,
+                        focusedBorderColor = Color.Transparent,
+                        unfocusedBorderColor = Color.Transparent,
                         focusedContainerColor = YiColors.paperElevated,
                         unfocusedContainerColor = YiColors.paperElevated,
                         focusedPlaceholderColor = YiColors.inkTertiary,
@@ -498,7 +458,6 @@ private fun TaijiAction(
             }
             .clip(RectangleShape)
             .background(YiColors.yang)
-            .border(YiStroke.hairlineWidth, YiColors.hairline, RectangleShape)
             .clickable(
                 interactionSource = interactionSource,
                 indication = ripple(color = YiColors.cinnabarSoft),
@@ -513,38 +472,17 @@ private fun TaijiAction(
 }
 
 @Composable
-private fun TaijiWithRipple(
+private fun TaijiCenter(
     size: Dp,
     animation: HomeAnimation,
     onClick: () -> Unit
 ) {
-    Box(contentAlignment = Alignment.Center) {
-        RippleCircle(progress = animation.ripple1, baseSize = size, maxExtra = 32.dp)
-        RippleCircle(progress = animation.ripple2, baseSize = size, maxExtra = 40.dp)
-        TaijiAction(
-            size = size,
-            scale = animation.taijiScale,
-            enabled = animation.interactive,
-            onClick = onClick
-        )
-    }
-}
-
-@Composable
-private fun RippleCircle(
-    progress: Float,
-    baseSize: Dp,
-    maxExtra: Dp
-) {
-    if (progress <= 0f) return
-    val rippleColor = YiColors.cinnabarSoft
-    Canvas(Modifier.size(baseSize)) {
-        drawCircle(
-            color = rippleColor.copy(alpha = rippleColor.alpha * (1f - progress)),
-            radius = baseSize.toPx() / 2f + maxExtra.toPx() * progress,
-            style = Stroke(width = YiStroke.hairlineWidth.toPx())
-        )
-    }
+    TaijiAction(
+        size = size,
+        scale = animation.taijiScale,
+        enabled = animation.interactive,
+        onClick = onClick
+    )
 }
 
 @Composable
@@ -560,6 +498,16 @@ private fun TaijiArtwork(modifier: Modifier = Modifier) {
         drawCircle(ink, radius = r / 8, center = Offset(center.x, center.y - r / 2))
         drawCircle(yang, radius = r / 8, center = Offset(center.x, center.y + r / 2))
     }
+}
+
+private val TRIGRAM_NUMERALS = listOf("", "一", "二", "三", "四", "五", "六", "七", "八")
+
+private fun rotateDirection(direction: Pair<Float, Float>, degrees: Float): Pair<Float, Float> {
+    val radians = Math.toRadians(degrees.toDouble())
+    val cos = cos(radians)
+    val sin = sin(radians)
+    return (direction.first * cos - direction.second * sin).toFloat() to
+        (direction.first * sin + direction.second * cos).toFloat()
 }
 
 /** 先天八卦方位單位向量（y 向下為正）：乾上坤下、離左坎右、兌左上、巽右上、震左下、艮右下 */
@@ -584,6 +532,16 @@ private fun BaguaWheel(
     animation: HomeAnimation,
     modifier: Modifier = Modifier
 ) {
+    val wheelRotation by rememberInfiniteTransition(label = "baguaWheelRotation")
+        .animateFloat(
+            initialValue = 0f,
+            targetValue = 360f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 36_000, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart
+            ),
+            label = "baguaWheelAngle"
+        )
     BoxWithConstraints(
         modifier = modifier,
         contentAlignment = Alignment.Center
@@ -604,7 +562,7 @@ private fun BaguaWheel(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
-                TaijiWithRipple(
+                TaijiCenter(
                     size = space.taijiSize,
                     animation = animation,
                     onClick = onTaijiClick
@@ -632,24 +590,13 @@ private fun BaguaWheel(
                 }
             }
         } else {
-            val ringStroke = YiStroke.dashed()
-            val ringColor = YiColors.hairlineFaint
-            Canvas(
-                modifier = Modifier
-                    .size(radius * 2)
-                    .graphicsLayer { rotationZ = animation.ringRotation }
-            ) {
-                drawCircle(
-                    color = ringColor,
-                    style = ringStroke
-                )
-            }
-            TaijiWithRipple(
+            TaijiCenter(
                 size = space.taijiSize,
                 animation = animation,
                 onClick = onTaijiClick
             )
             BAGUA_DIRECTIONS.forEachIndexed { index, (trigram, dir) ->
+                val rotatedDir = rotateDirection(dir, wheelRotation)
                 BaguaCard(
                     trigram = trigram,
                     selected = trigram == selected,
@@ -657,11 +604,14 @@ private fun BaguaWheel(
                     enabled = animation.interactive,
                     space = space,
                     blooming = animation.blooming,
-                    bloomDirection = dir,
+                    bloomDirection = rotatedDir,
                     bloomDelayMillis = index * 30,
                     modifier = Modifier
                         .align(Alignment.Center)
-                        .absoluteOffset(x = radius * dir.first, y = radius * dir.second)
+                        .absoluteOffset(
+                            x = radius * rotatedDir.first,
+                            y = radius * rotatedDir.second
+                        )
                         .size(width = space.cardWidth, height = space.cardHeight)
                 )
             }
@@ -718,15 +668,24 @@ private fun BaguaCard(
         enabled = enabled,
         onClick = onClick
     ) {
-        Box(
+        Column(
             modifier = Modifier.fillMaxSize(),
-            contentAlignment = Alignment.Center
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
         ) {
+            Text(
+                text = "${trigram.nameZh}${TRIGRAM_NUMERALS[trigram.number]}",
+                style = YiType.caption,
+                fontFamily = YiType.fontFamily,
+                color = YiColors.ink,
+                maxLines = 1
+            )
             Text(
                 text = trigram.symbol,
                 style = if (space.compact || space.largeFont) YiType.subtitle else YiType.heading,
                 fontFamily = YiType.fontFamily,
-                color = YiColors.ink
+                color = YiColors.ink,
+                maxLines = 1
             )
         }
     }

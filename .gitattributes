@@ -1,0 +1,19 @@
+# 統一換行符，避免 core.autocrlf 造成假性修改
+# 文字檔一律以 LF 存入倉庫與工作區
+* text=auto eol=lf
+
+# Windows 批次檔需保持 CRLF，否則 cmd.exe 可能解析錯誤
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# 二進位檔不做換行轉換
+*.jar binary
+*.jks binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ttf binary
+*.otf binary
+*.zip binary

@@ -28,9 +28,6 @@ import com.masteryi.yibokgua.ui.screen.home.SettingsScreen
 import com.masteryi.yibokgua.ui.screen.input.DivinationInputScreen
 import com.masteryi.yibokgua.ui.screen.ninepalace.NinePalaceScreen
 import com.masteryi.yibokgua.ui.screen.query.HexagramQueryScreen
-import com.masteryi.yibokgua.ui.screen.reader.ReaderScreen
-import com.masteryi.yibokgua.ui.screen.reader.ReaderViewModel
-import com.masteryi.yibokgua.ui.components.BookIcon
 import com.masteryi.yibokgua.ui.components.ZenPageTransition
 import com.masteryi.yibokgua.ui.theme.LocalBorderWidth
 import com.masteryi.yibokgua.ui.theme.LocalKeyboardScale
@@ -41,7 +38,6 @@ class MainActivity : ComponentActivity() {
 
     private val viewModel: DivinationViewModel by viewModels()
     private val settingsViewModel: SettingsViewModel by viewModels()
-    private val readerViewModel: ReaderViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -76,16 +72,15 @@ class MainActivity : ComponentActivity() {
                                 currentTab = currentTab,
                                 viewModel = viewModel,
                                 settingsViewModel = settingsViewModel,
-                                readerViewModel = readerViewModel,
                                 pendingDetailId = pendingDetailId,
                                 pendingDivinationTab = pendingDivinationTab,
                                 onNavigateToDetail = { hexagramId ->
                                     pendingDetailId = hexagramId
-                                    currentTab = 2
+                                    currentTab = 1
                                 },
                                 onStartManualDivination = {
                                     pendingDivinationTab = 0
-                                    currentTab = 6
+                                    currentTab = 5
                                 },
                                 onAutoOpenConsumed = { pendingDetailId = null },
                                 onRequestedTabConsumed = { pendingDivinationTab = null },
@@ -108,16 +103,15 @@ class MainActivity : ComponentActivity() {
                             currentTab = currentTab,
                             viewModel = viewModel,
                             settingsViewModel = settingsViewModel,
-                            readerViewModel = readerViewModel,
                             pendingDetailId = pendingDetailId,
                             pendingDivinationTab = pendingDivinationTab,
                             onNavigateToDetail = { hexagramId ->
                                 pendingDetailId = hexagramId
-                                currentTab = 2
+                                currentTab = 1
                             },
                             onStartManualDivination = {
                                 pendingDivinationTab = 0
-                                currentTab = 6
+                                currentTab = 5
                             },
                             onAutoOpenConsumed = { pendingDetailId = null },
                             onRequestedTabConsumed = { pendingDivinationTab = null },
@@ -136,7 +130,6 @@ private fun MainScreenContent(
     currentTab: Int,
     viewModel: DivinationViewModel,
     settingsViewModel: SettingsViewModel,
-    readerViewModel: ReaderViewModel,
     pendingDetailId: Int?,
     pendingDivinationTab: Int?,
     onNavigateToDetail: (Int) -> Unit,
@@ -152,23 +145,21 @@ private fun MainScreenContent(
                     viewModel = viewModel,
                     onStartManualDivination = onStartManualDivination
                 )
-                1 -> ReaderScreen(viewModel = readerViewModel)
-                2 -> HexagramQueryScreen(
+                1 -> HexagramQueryScreen(
                     viewModel = viewModel,
                     autoOpenId = pendingDetailId,
                     onAutoOpenConsumed = onAutoOpenConsumed
                 )
-                3 -> HistoryScreen(
+                2 -> HistoryScreen(
                     viewModel = viewModel,
                     onNavigateToDetail = onNavigateToDetail
                 )
-                4 -> SettingsScreen(
+                3 -> SettingsScreen(
                     settingsViewModel = settingsViewModel,
-                    readerViewModel = readerViewModel,
                     divinationViewModel = viewModel
                 )
-                5 -> NinePalaceScreen()
-                6 -> DivinationInputScreen(
+                4 -> NinePalaceScreen()
+                5 -> DivinationInputScreen(
                     viewModel = viewModel,
                     onNavigateToDetail = onNavigateToDetail,
                     requestedTabIndex = pendingDivinationTab,
@@ -190,30 +181,24 @@ private fun RowScope.NavigationBarItems(currentTab: Int, onSelect: (Int) -> Unit
     NavigationBarItem(
         selected = currentTab == 1,
         onClick = { onSelect(1) },
-        icon = { Icon(BookIcon, contentDescription = "書籍") },
-        label = { Text("書籍") }
-    )
-    NavigationBarItem(
-        selected = currentTab == 2,
-        onClick = { onSelect(2) },
         icon = { Icon(Icons.AutoMirrored.Filled.List, contentDescription = "64卦庫") },
         label = { Text("64卦庫") }
     )
     NavigationBarItem(
-        selected = currentTab == 3,
-        onClick = { onSelect(3) },
+        selected = currentTab == 2,
+        onClick = { onSelect(2) },
         icon = { Icon(Icons.Default.DateRange, contentDescription = "歷史") },
         label = { Text("歷史") }
     )
     NavigationBarItem(
-        selected = currentTab == 4,
-        onClick = { onSelect(4) },
+        selected = currentTab == 3,
+        onClick = { onSelect(3) },
         icon = { Icon(Icons.Default.Settings, contentDescription = "設定") },
         label = { Text("設定") }
     )
     NavigationBarItem(
-        selected = currentTab == 5,
-        onClick = { onSelect(5) },
+        selected = currentTab == 4,
+        onClick = { onSelect(4) },
         icon = { Icon(Icons.Default.Place, contentDescription = "六壬") },
         label = { Text("六壬") }
     )
@@ -230,30 +215,24 @@ private fun NavigationRailItems(currentTab: Int, onSelect: (Int) -> Unit) {
     NavigationRailItem(
         selected = currentTab == 1,
         onClick = { onSelect(1) },
-        icon = { Icon(BookIcon, contentDescription = "書籍") },
-        label = { Text("書籍") }
-    )
-    NavigationRailItem(
-        selected = currentTab == 2,
-        onClick = { onSelect(2) },
         icon = { Icon(Icons.AutoMirrored.Filled.List, contentDescription = "64卦庫") },
         label = { Text("64卦庫") }
     )
     NavigationRailItem(
-        selected = currentTab == 3,
-        onClick = { onSelect(3) },
+        selected = currentTab == 2,
+        onClick = { onSelect(2) },
         icon = { Icon(Icons.Default.DateRange, contentDescription = "歷史") },
         label = { Text("歷史") }
     )
     NavigationRailItem(
-        selected = currentTab == 4,
-        onClick = { onSelect(4) },
+        selected = currentTab == 3,
+        onClick = { onSelect(3) },
         icon = { Icon(Icons.Default.Settings, contentDescription = "設定") },
         label = { Text("設定") }
     )
     NavigationRailItem(
-        selected = currentTab == 5,
-        onClick = { onSelect(5) },
+        selected = currentTab == 4,
+        onClick = { onSelect(4) },
         icon = { Icon(Icons.Default.Place, contentDescription = "六壬") },
         label = { Text("六壬") }
     )

@@ -42,20 +42,18 @@ One-way deps; keep domain logic in its module, not in `:app`:
 - `RemoteInterpretationGateway` 為選用 OpenAI 相容 HTTP gateway，需 `INTERNET` permission；API key 存 DataStore 明文，README 已標風險。
 
 ## State & persistence
-- DataStore only, never SharedPreferences. Three stores: `yibokgua_settings` (`SettingsRepository`), `yibokgua_reader` (`ReaderSettingsRepository`), and `yibokgua_library` (`BookLibraryRepository`, key `books`).
+- DataStore only, never SharedPreferences. Store: `yibokgua_settings` (`SettingsRepository`).
 - `DivinationViewModel.historyList` is **in-memory only** — lost on process death; capped at `MAX_HISTORY = 200`. (README overstates this as persisted history.)
-- ViewModels via `by viewModels()`: `DivinationViewModel` / `SettingsViewModel` / `ReaderViewModel` 皆為 `AndroidViewModel`。
-- Reader (`ui/screen/reader/`): supports PDF, DOC/DOCX, MD, TXT. Batch import via SAF `OpenMultipleDocuments`; imported files are **copied** to `filesDir/books/<id>.<ext>` (`BookLibraryRepository.import`), metadata serialized into the `yibokgua_library` DataStore via `Book.encode/decode`. Reading positions stored as `Book.progress` (0..1).
-- Reader format parsing (kept in `:app`, no third-party libs): `TextDecoder` (BOM / UTF-8 strict / UTF-16 / GB18030), `MarkdownParser`, `DocxExtractor` (`java.util.zip` + regex on `word/document.xml`), `DocExtractor` (best-effort binary `.doc`), `PdfHelper` (Android `PdfRenderer`, per-page lazy render), orchestrated by `DocumentParser`. Pure logic in these classes is unit-tested from `app/src/test`.
+- ViewModels via `by viewModels()`: `DivinationViewModel` / `SettingsViewModel` 皆為 `AndroidViewModel`。
 - 九宮六壬 (`engine/ninepalace/`)：`NinePalaceCalculator` 只做「月→日→時」1–9 循環取數（月定基、日續推、時定局，時宮為主卦），`NinePalaceInterpreter` 只拼接三層關聯提示，不自動斷吉凶。UI 在 `ui/screen/ninepalace/NinePalaceScreen.kt`（自動帶入當下農曆月／日／時支，可手動改）。
 
 ## UI conventions
 - All user-facing strings and code comments are Traditional Chinese (zh-TW). Match it; do not add English UI strings.
 - Compose only — no XML layouts. XML is limited to the theme (`AppTheme`), manifest, drawables, and `res/xml/file_paths.xml`.
 - Global UI knobs via CompositionLocals in `ui/theme/CompositionLocals.kt`: `LocalBorderWidth`, `LocalKeyboardScale`, driven by settings.
-- `MainActivity` tab indices: 0 首頁, 1 書籍, 2 64卦庫, 3 歷史, 4 設定, 5 九宮六壬, 6 起卦 (reached from Home only, no nav item). Keep indices contiguous — `ZenPageTransition` uses them for slide direction.
+- `MainActivity` tab indices: 0 首頁, 1 64卦庫, 2 歷史, 3 設定, 4 九宮六壬, 5 起卦 (reached from Home only, no nav item). Keep indices contiguous — `ZenPageTransition` uses them for slide direction.
 - Tabs are defined twice: `NavigationBarItems` (phone) and `NavigationRailItems` (wide). Update both, and wrap pages in `AdaptiveScreen` for large-screen width capping.
-- Only `material-icons-core` is on the classpath (not `-extended`). Custom vectors (e.g. `BookIcon` in `ui/components/AppIcons.kt`) are built with `ImageVector.Builder` + `PathParser`; do not reference non-core `Icons.*`.
+- Only `material-icons-core` is on the classpath (not `-extended`); do not reference non-core `Icons.*`.
 - 全域字體統一為 `YiType.fontFamily`（`FontFamily.Default`，系統字型），不內嵌字型檔；避免子集字型缺字，並確保罕用中文字與卦象符號（䷀ U+4DC0 起、☰ U+2630 起）可顯示。`YibokguaTheme` 的 `MaterialTheme.typography` 與 `YiType.*` 皆使用同一字族；新增文字樣式或覆寫 `fontFamily` 時一律用 `YiType.fontFamily`，不要再引入 `FontFamily.Serif` / `Monospace` 或其他字體。
 - 以 `collectAsStateWithLifecycle()` 收集 ViewModel 狀態，勿用 `collectAsState()`。
 

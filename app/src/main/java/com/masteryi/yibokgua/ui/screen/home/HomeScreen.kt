@@ -457,7 +457,6 @@ private fun TaijiAction(
                 scaleY = scale
             }
             .clip(RectangleShape)
-            .background(YiColors.yang)
             .clickable(
                 interactionSource = interactionSource,
                 indication = ripple(color = YiColors.cinnabarSoft),
@@ -664,6 +663,7 @@ private fun BaguaCard(
             translationY = -lift.dp.toPx() + bloom * 2.dp.toPx() * (bloomDirection?.second ?: 0f)
         },
         shape = YiShape.small,
+        background = Color.Transparent,
         selected = selected,
         enabled = enabled,
         onClick = onClick

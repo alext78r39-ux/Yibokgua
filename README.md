@@ -50,15 +50,6 @@
 
 `DetailCardExport.kt` 以 Compose 離線渲染 PNG（設計寬 360dp）。因 Compose 需附加至視窗才能建立 composition，實作會先將透明的 `ComposeView` 掛上 Activity 內容根，待首帧完成後以不受高度限制的規格量測、繪製再移除；PNG 透過 `FileProvider` 以系統分享介面送出。
 
-### 書籍閱讀器（「書籍」頁）
-
-- **支援格式**：PDF、DOC/DOCX（Word）、Markdown（`.md`）、純文字（`.txt`，自動判讀 UTF-8／UTF-16／GB18030 與 BOM）。
-- **批量匯入**：一次選取多個檔案，內容複製至 App 內部儲存（`filesDir/books/`），原檔刪除後仍可閱讀。
-- **書架**：卡片式清單、格式標籤、閱讀進度、刪除。
-- **閱讀**：點擊畫面中央切換工具列；可即時調整字級與行距；PDF 以內建 `PdfRenderer` 逐頁延遲渲染。
-- **實作**：`.docx` 以 `java.util.zip` 解析 `word/document.xml`；`.doc` 為盡力擷取純文字；Markdown 為自製輕量解析；全部不引入第三方函式庫。
-- **儲存**：書本中繼資料以 DataStore（`yibokgua_library`）保存，未使用 SharedPreferences。
-
 ### 九宮六壬（「六壬」頁）
 
 - 以農曆月、日、時辰序取數：月卦＝(月−1) mod 9＋1；日卦自月宮續推、時卦自日宮續推，**時宮為主卦**。
@@ -112,8 +103,7 @@ app/src/main/java/com/masteryi/yibokgua/
 │   │   ├── home/                # HomeScreen, HistoryScreen, SettingsScreen
 │   │   ├── input/               # DivinationInputScreen（五種起卦介面）
 │   │   ├── ninepalace/          # NinePalaceScreen（九宮六壬）
-│   │   ├── query/               # HexagramQueryScreen（卦象查詢）
-│   │   └── reader/              # 書籍閱讀器（書架、閱讀、格式解析）
+│   │   └── query/               # HexagramQueryScreen（卦象查詢）
 │   ├── export/DetailCardExport.kt
 │   └── components/, theme/
 core/src/main/java/com/masteryi/core/model/iching/

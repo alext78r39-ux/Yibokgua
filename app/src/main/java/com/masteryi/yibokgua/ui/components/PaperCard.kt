@@ -20,14 +20,14 @@ import com.masteryi.yibokgua.ui.theme.YiShape
 /**
  * 扁平紙張卡片：無陰影、無框線、紙色底。
  *
- * @param selected 選中態：底為硃砂紅 12%。
+ * @param selected 選中態：未指定背景時底為硃砂紅 12%。
  * @param onClick 非 null 時可點擊；按壓態底色轉 [YiColors.paper]。
  */
 @Composable
 fun PaperCard(
     modifier: Modifier = Modifier,
     shape: Shape = YiShape.medium,
-    background: Color = YiColors.paperElevated,
+    background: Color = Color.Unspecified,
     selected: Boolean = false,
     enabled: Boolean = true,
     onClick: (() -> Unit)? = null,
@@ -38,9 +38,10 @@ fun PaperCard(
     val interactive = onClick != null && enabled
 
     val resolvedBackground = when {
-        selected -> YiColors.cinnabarSoft
         pressed && interactive -> YiColors.paper
-        else -> background
+        background != Color.Unspecified -> background
+        selected -> YiColors.cinnabarSoft
+        else -> YiColors.paperElevated
     }
     val clickModifier = if (onClick != null) {
         Modifier.clickable(

@@ -8,11 +8,7 @@ import androidx.compose.ui.graphics.Color
 /**
  * 墨紙系色彩 Tokens。
  *
- * 硃砂紅使用紀律：全局僅允許出現在下列三處，其餘一律使用墨色系：
- * 1. 「起卦」按鈕底色
- * 2. 八卦卡選中框
- * 3. 首頁分隔線左端點
- *
+ * 硃砂紅僅用於「起卦」按鈕與按壓 ripple，其餘一律使用墨色系。
  * 深色模式使用 [YiDarkPalette]；透過 [LocalYiColors] 由 [YibokguaTheme] 提供。
  */
 @Immutable
@@ -50,39 +46,39 @@ data class YiPalette(
 )
 
 val YiLightPalette = YiPalette(
-    paper = Color(0xFFF7F4ED),
-    paperElevated = Color(0xFFFBFAF6),
-    paperMuted = Color(0xFFF1EEE6),
-    ink = Color(0xFF1C1B18),
-    inkSecondary = Color(0xFF5C5A54),
-    inkTertiary = Color(0xFF8A8780),
+    paper = Color(0xFFFFEDDD),
+    paperElevated = Color(0xFFFFEDDD),
+    paperMuted = Color(0xFFFFEDDD),
+    ink = Color(0xFF030303),
+    inkSecondary = Color(0xFF030303),
+    inkTertiary = Color(0xFF030303),
     cinnabar = Color(0xFFA63A2E),
     cinnabarSoft = Color(0x1FA63A2E),
-    cinnabarContainer = Color(0xFFF1E0DC),
-    hairline = Color(0x661C1B18),
-    hairlineFaint = Color(0x261C1B18),
-    outline = Color(0xFFB9B3A8),
-    outlineVariant = Color(0xFFD9D3C7),
-    yang = Color(0xFFFBFAF6),
-    paperHighlight = Color(0x99FFFFFF)
+    cinnabarContainer = Color(0xFFFFEDDD),
+    hairline = Color(0x66030303),
+    hairlineFaint = Color(0x26030303),
+    outline = Color(0xFF030303),
+    outlineVariant = Color(0xFF030303),
+    yang = Color(0xFFFFEDDD),
+    paperHighlight = Color.Transparent
 )
 
 val YiDarkPalette = YiPalette(
-    paper = Color(0xFF141310),
-    paperElevated = Color(0xFF1E1C18),
-    paperMuted = Color(0xFF25221D),
-    ink = Color(0xFFE7E2D8),
-    inkSecondary = Color(0xFFB8B2A7),
-    inkTertiary = Color(0xFF8A857B),
+    paper = Color(0xFF101010),
+    paperElevated = Color(0xFF101010),
+    paperMuted = Color(0xFF101010),
+    ink = Color(0xFFF0F0F0),
+    inkSecondary = Color(0xFFF0F0F0),
+    inkTertiary = Color(0xFFF0F0F0),
     cinnabar = Color(0xFFD4685A),
     cinnabarSoft = Color(0x33D4685A),
-    cinnabarContainer = Color(0xFF3A2420),
-    hairline = Color(0x66E7E2D8),
-    hairlineFaint = Color(0x26E7E2D8),
-    outline = Color(0xFF5C574E),
-    outlineVariant = Color(0xFF3A3733),
-    yang = Color(0xFF1E1C18),
-    paperHighlight = Color(0x1AFFFFFF)
+    cinnabarContainer = Color(0xFF101010),
+    hairline = Color(0x66F0F0F0),
+    hairlineFaint = Color(0x26F0F0F0),
+    outline = Color(0xFFF0F0F0),
+    outlineVariant = Color(0xFFF0F0F0),
+    yang = Color(0xFF101010),
+    paperHighlight = Color.Transparent
 )
 
 /** 由 [YibokguaTheme] 依明暗模式提供 */

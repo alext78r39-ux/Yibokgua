@@ -29,19 +29,15 @@ import com.masteryi.yibokgua.settings.ThemeMode
 import com.masteryi.yibokgua.ui.components.AdaptiveScreen
 import com.masteryi.yibokgua.ui.components.ZenCard
 import com.masteryi.yibokgua.ui.components.zenThinBorder
-import com.masteryi.yibokgua.ui.screen.reader.ReaderSettings
-import com.masteryi.yibokgua.ui.screen.reader.ReaderViewModel
 import com.masteryi.yibokgua.ui.theme.YiType
 import kotlin.math.roundToInt
 
 @Composable
 fun SettingsScreen(
     settingsViewModel: SettingsViewModel,
-    readerViewModel: ReaderViewModel,
     divinationViewModel: DivinationViewModel
 ) {
     val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
-    val readerSettings by readerViewModel.settings.collectAsStateWithLifecycle()
     val divinationState by divinationViewModel.uiState.collectAsStateWithLifecycle()
     var aiEndpoint by rememberSaveable(settings.aiEndpoint) { mutableStateOf(settings.aiEndpoint) }
     var aiModel by rememberSaveable(settings.aiModel) { mutableStateOf(settings.aiModel) }
@@ -204,50 +200,12 @@ fun SettingsScreen(
             }
         }
 
-        SectionLabel("閱讀")
-        SettingCard {
-            Column(Modifier.padding(vertical = 6.dp)) {
-                SliderSettingRow(
-                    title = "閱讀字級",
-                    subtitle = "調整書籍內文字大小",
-                    value = readerSettings.fontSizeSp,
-                    valueRange = ReaderSettings.MIN_FONT_SIZE_SP..ReaderSettings.MAX_FONT_SIZE_SP,
-                    steps = 23,
-                    valueLabel = { "${it.roundToInt()}sp" },
-                    onValueChange = readerViewModel::setFontSizeSp
-                )
-                HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
-                SliderSettingRow(
-                    title = "閱讀行距",
-                    subtitle = "調整行與行之間的距離",
-                    value = readerSettings.lineHeightMultiplier,
-                    valueRange = ReaderSettings.MIN_LINE_HEIGHT..ReaderSettings.MAX_LINE_HEIGHT,
-                    steps = 11,
-                    valueLabel = { String.format("%.1f", it) },
-                    onValueChange = readerViewModel::setLineHeightMultiplier
-                )
-                HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
-                SliderSettingRow(
-                    title = "段落間距",
-                    subtitle = "調整段落之間的距離",
-                    value = readerSettings.paragraphSpacingDp,
-                    valueRange = 0f..32f,
-                    steps = 15,
-                    valueLabel = { "${it.roundToInt()}dp" },
-                    onValueChange = readerViewModel::setParagraphSpacingDp
-                )
-            }
-        }
-
         SectionLabel("資料")
         SettingCard {
             SettingRow(
                 title = "重置設定",
                 subtitle = "將所有設定還原為預設值",
-                onClick = {
-                    settingsViewModel.reset()
-                    readerViewModel.resetSettings()
-                }
+                onClick = { settingsViewModel.reset() }
             )
         }
 
@@ -602,12 +560,8 @@ private val USAGE_TEXT = """
 【歷史】
 查看本次應用內搖卦的卦象紀錄。
 
-【書籍】
-內建文件閱讀器，支援 PDF、DOC/DOCX（Word）、Markdown（.md）與純文字（.txt）。點「匯入」可一次選取多個檔案，書架會記錄每本書的閱讀進度。
-閱讀時點擊畫面中央可顯示或隱藏工具列，並可即時調整字級與行距；PDF 以逐頁方式顯示。長按書卡右上角可刪除書本。
-
 【設定】
-可切換主題模式（跟隨系統／淺色／深色），介面一律採低對比的黑／白配色，並可調整閱讀字級、行距與段落間距，亦可重置所有設定。
+可切換主題模式（跟隨系統／淺色／深色），調整字級、邊框粗細與鍵盤大小，亦可重置所有設定。
 
 【貼士】
 心誠則靈，一事一卦。同一件事短期內不宜重複占問。

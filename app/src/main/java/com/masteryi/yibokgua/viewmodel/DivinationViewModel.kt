@@ -101,14 +101,14 @@ class DivinationViewModel(application: Application) : AndroidViewModel(applicati
         setResult(result)
     }
 
-    // 2. 手動搖卦：太極按鈕長按控制 (2 秒生成一爻)
+    // 2. 手動搖卦：太極按鈕長按控制 (1 秒生成一爻)
     fun startTaijiLongPress() {
         if (_uiState.value.currentYaos.size >= 6) return
         longPressJob?.cancel()
 
         longPressJob = viewModelScope.launch {
             _uiState.update { it.copy(isShaking = true, autoShakeProgress = 0f) }
-            val totalTimeMs = 2000L
+            val totalTimeMs = 1000L
             val intervalMs = 50L
             var elapsed = 0L
 
@@ -118,7 +118,7 @@ class DivinationViewModel(application: Application) : AndroidViewModel(applicati
                 _uiState.update { it.copy(autoShakeProgress = elapsed.toFloat() / totalTimeMs) }
             }
 
-            // 完成 2 秒長按，生成一爻
+            // 完成 1 秒長按，生成一爻
             val newYao = engine.rollSingleYao()
             val updatedYaos = _uiState.value.currentYaos + newYao
 

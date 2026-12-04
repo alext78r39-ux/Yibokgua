@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -204,7 +205,7 @@ fun ManualShakeView(viewModel: DivinationViewModel) {
     if (!started) {
         ShakeStartPrompt(
             title = "手動搖卦",
-            description = "點擊「開始」後，長按太極圖 2 秒生成一爻，依序搖滿六爻成卦。中途放開可重新計時。",
+            description = "點擊「開始」後，長按太極圖 1 秒，順時針旋轉一圈生成一爻，依序搖滿六爻成卦。中途放開可重新計時。",
             showTaiji = true,
             extraMessage = uiState.question,
             onStart = { started = true }
@@ -213,7 +214,7 @@ fun ManualShakeView(viewModel: DivinationViewModel) {
     }
 
     val progressAnimated by animateFloatAsState(targetValue = uiState.autoShakeProgress, label = "progress")
-    val hint = if (uiState.currentYaos.size < 6) "長按太極圖 2 秒生成一爻 (${uiState.currentYaos.size}/6)" else "起卦完成！"
+    val hint = if (uiState.currentYaos.size < 6) "長按太極圖 1 秒，旋轉一圈生成一爻 (${uiState.currentYaos.size}/6)" else "起卦完成！"
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val isCompact = maxHeight < 460.dp
@@ -225,6 +226,8 @@ fun ManualShakeView(viewModel: DivinationViewModel) {
             yaos = uiState.currentYaos,
             hint = hint,
             progress = progressAnimated,
+            rotationProgress = uiState.autoShakeProgress,
+            isShaking = uiState.isShaking,
             taijiSize = taijiSize,
             question = uiState.question,
             onPressStart = viewModel::startTaijiLongPress,
@@ -243,6 +246,8 @@ private fun AutoShakeLayout(
     yaos: List<Yao>,
     hint: String,
     progress: Float,
+    rotationProgress: Float,
+    isShaking: Boolean,
     taijiSize: Dp,
     question: String? = null,
     onPressStart: () -> Unit,
@@ -263,6 +268,8 @@ private fun AutoShakeLayout(
         TaijiButton(
             size = taijiSize,
             progress = progress,
+            rotationProgress = rotationProgress,
+            isShaking = isShaking,
             onPressStart = onPressStart,
             onPressRelease = onPressRelease
         )
@@ -294,6 +301,8 @@ private fun AutoShakeLayout(
 private fun TaijiButton(
     size: Dp,
     progress: Float,
+    rotationProgress: Float,
+    isShaking: Boolean,
     onPressStart: () -> Unit,
     onPressRelease: () -> Unit
 ) {
@@ -326,8 +335,14 @@ private fun TaijiButton(
             )
         }
 
-        // 太極視覺圖形（隨尺寸自適應）
-        TaijiArtwork(modifier = Modifier.fillMaxSize(0.75f))
+        // 太極視覺圖形（隨尺寸自適應，長按時順時針旋轉一圈）
+        TaijiArtwork(
+            modifier = Modifier
+                .fillMaxSize(0.75f)
+                .graphicsLayer {
+                    rotationZ = if (isShaking) rotationProgress * 360f else 0f
+                }
+        )
     }
 }
 
